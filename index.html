@@ -1,0 +1,738 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Early demo — MuniStage Box Office Tracker. Real live-music box-office history for a venue.">
+<title>Arts Garage &#8212; MuniStage Box Office</title>
+<style>
+  :root{
+    --ground:#F4F6F8; --surface:#FFFFFF; --surface-2:#FAFBFC;
+    --ink:#161A22; --ink-soft:#495062; --muted:#8b93a4; --line:#E5E8EE;
+    --amber:#C9881F; --amber-deep:#A46B12; --amber-wash:#F5E9CE;
+    --fee:#9aa3b4; --fee-wash:#EDEFF3;
+    --good:#2E7D57; --prem:#C9881F; --resv:#2E9E8F; --wc:#6C74D6; --held:#B7BECB; --sold:#BFC5D0;
+    --shadow:0 1px 2px rgba(20,25,40,.05), 0 8px 24px -12px rgba(20,25,40,.14);
+    --ff-display:"Hoefler Text","Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+    --ff-body:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    --ff-mono:"SFMono-Regular","SF Mono","JetBrains Mono","Roboto Mono",Menlo,Consolas,monospace;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --ground:#0F1116; --surface:#171A21; --surface-2:#1C2028;
+      --ink:#ECEEF3; --ink-soft:#AAB2C2; --muted:#6b7386; --line:#282D38;
+      --amber:#E4AD46; --amber-deep:#C7902E; --amber-wash:#3a2f14;
+      --fee:#7a8394; --fee-wash:#252A34;
+      --good:#5FB98C; --prem:#E4AD46; --resv:#43B3A3; --wc:#8A92E6; --held:#4A5160; --sold:#3E4553;
+      --shadow:0 1px 2px rgba(0,0,0,.3), 0 10px 30px -14px rgba(0,0,0,.6);
+    }
+  }
+  :root[data-theme="light"]{
+    --ground:#F4F6F8; --surface:#FFFFFF; --surface-2:#FAFBFC;
+    --ink:#161A22; --ink-soft:#495062; --muted:#8b93a4; --line:#E5E8EE;
+    --amber:#C9881F; --amber-deep:#A46B12; --amber-wash:#F5E9CE;
+    --fee:#9aa3b4; --fee-wash:#EDEFF3; --good:#2E7D57; --prem:#C9881F; --resv:#2E9E8F; --wc:#6C74D6; --held:#B7BECB; --sold:#BFC5D0; --sold:#BFC5D0;
+    --shadow:0 1px 2px rgba(20,25,40,.05), 0 8px 24px -12px rgba(20,25,40,.14);
+  }
+  :root[data-theme="dark"]{
+    --ground:#0F1116; --surface:#171A21; --surface-2:#1C2028;
+    --ink:#ECEEF3; --ink-soft:#AAB2C2; --muted:#6b7386; --line:#282D38;
+    --amber:#E4AD46; --amber-deep:#C7902E; --amber-wash:#3a2f14;
+    --fee:#7a8394; --fee-wash:#252A34; --good:#5FB98C; --prem:#E4AD46; --resv:#43B3A3; --wc:#8A92E6; --held:#4A5160; --sold:#3E4553;
+    --shadow:0 1px 2px rgba(0,0,0,.3), 0 10px 30px -14px rgba(0,0,0,.6);
+  }
+
+  *{box-sizing:border-box}
+  body{background:var(--ground);color:var(--ink);font-family:var(--ff-body);
+    line-height:1.5;-webkit-font-smoothing:antialiased;margin:0}
+  .wrap{max-width:960px;margin:0 auto;padding:0 20px}
+  .tnum{font-variant-numeric:tabular-nums;font-family:var(--ff-mono)}
+  a{color:inherit}
+
+  /* top bar */
+  header.top{border-bottom:1px solid var(--line);background:var(--surface);
+    position:sticky;top:0;z-index:5}
+  .top .wrap{display:flex;align-items:center;gap:16px;height:58px}
+  .brand{font-family:var(--ff-display);font-weight:600;font-size:19px;letter-spacing:.2px;
+    display:flex;align-items:center;gap:9px;white-space:nowrap}
+  .brand .dot{width:9px;height:9px;border-radius:50%;background:var(--amber);
+    box-shadow:0 0 0 4px var(--amber-wash)}
+  .search{flex:1;display:flex;align-items:center;gap:9px;background:var(--surface-2);
+    border:1px solid var(--line);border-radius:9px;padding:8px 12px;color:var(--muted);
+    font-size:14px;max-width:420px}
+  .search svg{flex:none}
+  .kbd{margin-left:auto;font-family:var(--ff-mono);font-size:11px;border:1px solid var(--line);
+    border-radius:5px;padding:1px 6px;color:var(--muted)}
+  .theme-btn{margin-left:auto;background:none;border:1px solid var(--line);border-radius:8px;
+    color:var(--ink-soft);padding:7px 10px;font:inherit;font-size:13px;cursor:pointer}
+  .theme-btn:hover{border-color:var(--amber)}
+
+  .intro{background:var(--amber-wash);border-bottom:1px solid var(--line)}
+  .intro-in{max-width:960px;margin:0 auto;padding:14px 20px;display:flex;gap:14px;align-items:flex-start}
+  .intro-tag{flex:none;font-size:11px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;
+    color:var(--amber-deep);background:var(--surface);border:1px solid var(--line);border-radius:999px;
+    padding:4px 10px;margin-top:1px;white-space:nowrap}
+  .intro p{margin:0;font-size:13.5px;color:var(--ink-soft);line-height:1.55;max-width:74ch}
+  .intro p b{color:var(--ink);font-weight:600}
+  @media(max-width:560px){.intro-in{flex-direction:column;gap:9px}}
+
+  /* venue hero */
+  .hero{padding:34px 0 20px}
+  .eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber-deep);
+    font-weight:700;margin:0 0 10px}
+  .venue-name{font-family:var(--ff-display);font-weight:600;font-size:clamp(34px,6vw,52px);
+    line-height:1.02;margin:0;text-wrap:balance;letter-spacing:-.01em}
+  .venue-meta{display:flex;flex-wrap:wrap;gap:8px 10px;margin-top:16px;align-items:center}
+  .chip{font-size:13px;color:var(--ink-soft);background:var(--surface);border:1px solid var(--line);
+    border-radius:999px;padding:5px 12px;display:inline-flex;gap:7px;align-items:center}
+  .chip b{color:var(--ink);font-weight:600}
+  .contact{margin-top:14px;font-size:13.5px;color:var(--muted)}
+  .contact b{color:var(--ink-soft);font-weight:600}
+
+  /* seat map */
+  .seatmap{margin:22px 0 0;background:var(--surface);border:1px solid var(--line);
+    border-radius:16px;padding:18px 18px 8px;box-shadow:var(--shadow)}
+  .sm-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;
+    flex-wrap:wrap;margin-bottom:6px}
+  .sm-title{font-family:var(--ff-display);font-size:18px;font-weight:600}
+  .sm-sub{font-size:12.5px;color:var(--muted);margin-top:2px}
+  .sm-pill{font-size:11px;letter-spacing:.03em;color:var(--amber-deep);background:var(--amber-wash);
+    border-radius:999px;padding:4px 11px;white-space:nowrap;font-weight:600}
+  .sm-stage-wrap{display:flex;gap:20px;align-items:center;max-width:720px;margin:6px auto 4px}
+  .seatmap svg{flex:1;min-width:0;width:100%;height:auto;display:block}
+  .floor{fill:var(--surface-2);stroke:var(--line);stroke-width:.12}
+  .stage{fill:var(--ink)}
+  .stage-t{fill:var(--ground);font-size:1.55px;font-weight:700;letter-spacing:.2em;
+    text-anchor:middle;font-family:var(--ff-body)}
+  .tbl{fill:var(--surface);stroke:var(--line);stroke-width:.16}
+  .seat{stroke:var(--surface);stroke-width:.06}
+  .seat.prem{fill:var(--prem)} .seat.resv{fill:var(--resv)}
+  .seat.wc{fill:var(--wc)} .seat.held{fill:var(--held)}
+  .tno{fill:var(--ink-soft);font-size:1.4px;font-weight:700;text-anchor:middle;
+    dominant-baseline:central;font-family:var(--ff-mono)}
+  .sm-legend{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:11px;
+    flex:none;font-size:13px;color:var(--ink-soft)}
+  .sm-legend li{display:flex;align-items:center;gap:9px;white-space:nowrap}
+  .sm-legend b{margin-left:auto;font-family:var(--ff-mono);font-variant-numeric:tabular-nums;
+    color:var(--ink);font-weight:600;padding-left:12px}
+  .lg-dot{width:13px;height:13px;border-radius:50%;flex:none;box-shadow:0 0 0 1px var(--surface) inset}
+  .lg-dot.prem{background:var(--prem)} .lg-dot.resv{background:var(--resv)}
+  .lg-dot.wc{background:var(--wc)} .lg-dot.held{background:var(--held)} .lg-dot.sold{background:var(--sold)}
+  .lg-sold{display:none} .showsold-active .lg-sold{display:flex}
+
+  .seat{transition:fill .18s ease}
+  svg.showsold .seat.sold{fill:var(--sold)!important;stroke:var(--surface)!important}
+  .sm-status{margin:8px auto 2px;text-align:center;font-size:12.5px;color:var(--muted);
+    display:flex;align-items:center;justify-content:center;gap:8px;min-height:20px}
+  .sm-status b{color:var(--ink-soft);font-weight:600}
+  .sm-status.on{color:var(--ink-soft)}
+  .sm-status .sd{width:8px;height:8px;border-radius:50%;background:var(--amber);flex:none;
+    box-shadow:0 0 0 3px var(--amber-wash)}
+  .show.active .show-row{background:var(--amber-wash)}
+  .show.active .show-row::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;
+    background:var(--amber-deep)}
+  .show-row{position:relative}
+
+  .sm-money{max-width:560px;margin:6px auto 2px}
+  .mt-bar{display:flex;height:30px;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+  .mt-seg{display:flex;align-items:center;padding:0 11px;font-size:12px;font-weight:600;
+    white-space:nowrap;color:#fff;transition:width .25s ease}
+  .mt-seg.venue{background:var(--amber-deep)}
+  .mt-seg.fee{background:var(--fee)}
+  .mt-line{text-align:center;font-size:12.5px;color:var(--ink-soft);margin-top:7px}
+  .mt-line b{color:var(--ink);font-variant-numeric:tabular-nums;font-family:var(--ff-mono)}
+
+  .sm-legendbox{flex:none;display:flex;flex-direction:column;gap:9px}
+  .sm-legend-h{font-size:11px;letter-spacing:.07em;text-transform:uppercase;font-weight:700;
+    color:var(--amber-deep)}
+  .sm-legend-note{font-size:11px;color:var(--muted);line-height:1.4;max-width:160px}
+
+  /* KPI row */
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);
+    border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-top:26px}
+  .kpi{background:var(--surface);padding:18px 18px 16px}
+  .kpi .v{font-family:var(--ff-mono);font-variant-numeric:tabular-nums;font-weight:600;
+    font-size:26px;letter-spacing:-.02em;line-height:1}
+  .kpi .v small{font-size:15px;color:var(--muted);font-weight:500}
+  .kpi .l{font-size:12px;color:var(--muted);margin-top:8px;letter-spacing:.02em}
+  .kpi.hl .v{color:var(--amber-deep)}
+
+  /* per-event dropdown map */
+  .ev{display:grid;grid-template-columns:1.25fr 1fr;gap:20px;align-items:center;padding:6px 0 4px}
+  .ev-map svg{width:100%;height:auto;display:block;max-width:460px;margin:0 auto}
+  .ev-legend{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;margin-top:8px;font-size:11.5px;color:var(--ink-soft)}
+  .ev-legend span{display:inline-flex;align-items:center;gap:6px}
+  .ev-legend .lg-dot{width:10px;height:10px}
+  .ev-sold{font-size:14px;color:var(--ink-soft);margin-bottom:11px}
+  .ev-sold b{color:var(--ink);font-family:var(--ff-mono);font-variant-numeric:tabular-nums}
+  .ev-info .mt-line{text-align:left;margin-top:8px}
+  @media(max-width:620px){.ev{grid-template-columns:1fr}}
+
+  .detail .ev-map{max-width:460px;margin:0 auto}
+  .detail .tbl-scroll{margin:16px 0 6px}
+  .detail table{min-width:480px}
+  .ev-money{margin-top:6px}
+  .mt-note{font-size:12.5px;color:var(--muted);margin-top:9px;line-height:1.55}
+  .mt-note b{color:var(--ink);font-variant-numeric:tabular-nums}
+
+  /* section */
+  section{margin-top:40px}
+  .sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;
+    margin-bottom:6px;flex-wrap:wrap}
+  .sec-title{font-family:var(--ff-display);font-size:23px;font-weight:600;margin:0}
+  .sec-sub{color:var(--muted);font-size:13.5px;margin:2px 0 0}
+  .sort{display:flex;gap:4px;background:var(--surface-2);border:1px solid var(--line);
+    border-radius:9px;padding:3px}
+  .sort button{font:inherit;font-size:12.5px;border:0;background:none;color:var(--ink-soft);
+    padding:5px 11px;border-radius:6px;cursor:pointer}
+  .sort button[aria-pressed="true"]{background:var(--surface);color:var(--ink);
+    box-shadow:0 1px 2px rgba(0,0,0,.08);font-weight:600}
+
+  /* show list */
+  .shows{margin-top:16px;border:1px solid var(--line);border-radius:14px;overflow:hidden;
+    background:var(--surface)}
+  .show{border-top:1px solid var(--line)}
+  .show:first-child{border-top:0}
+  .show-row{display:grid;grid-template-columns:1fr 168px 128px;gap:18px;align-items:center;
+    padding:15px 18px;cursor:pointer;width:100%;text-align:left;background:none;border:0;
+    color:inherit;font:inherit}
+  .show-row:hover{background:var(--surface-2)}
+  .show-row:focus-visible{outline:2px solid var(--amber);outline-offset:-2px}
+  .act{min-width:0}
+  .act .nm{font-weight:600;font-size:15.5px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .act .sub{font-size:12.5px;color:var(--muted);margin-top:3px}
+  .tag{font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;font-weight:700;
+    padding:2px 7px;border-radius:5px;background:var(--amber-wash);color:var(--amber-deep);
+    white-space:nowrap}
+  .tag.sell{background:color-mix(in srgb,var(--good) 16%,transparent);color:var(--good)}
+  /* fill bar */
+  .fill{display:flex;flex-direction:column;gap:5px}
+  .track{height:9px;border-radius:6px;background:var(--fee-wash);overflow:hidden;position:relative}
+  .bar{height:100%;border-radius:6px;background:linear-gradient(90deg,var(--amber),var(--amber-deep));
+    min-width:3px}
+  .fill .lab{font-family:var(--ff-mono);font-variant-numeric:tabular-nums;font-size:12px;
+    color:var(--ink-soft);display:flex;justify-content:space-between}
+  .gross{text-align:right}
+  .gross .g{font-family:var(--ff-mono);font-variant-numeric:tabular-nums;font-weight:600;
+    font-size:16px}
+  .gross .gl{font-size:11px;color:var(--muted);margin-top:2px}
+
+  /* expandable breakdown */
+  .detail{display:none;padding:2px 18px 20px;border-top:1px dashed var(--line);
+    background:var(--surface-2)}
+  .detail.open{display:block}
+  .flow{display:grid;grid-template-columns:1fr;gap:10px;margin-top:16px}
+  .flow-bar{display:flex;height:34px;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+  .seg{display:flex;align-items:center;padding:0 12px;font-size:12.5px;font-weight:600;
+    white-space:nowrap;color:#fff}
+  .seg.venue{background:var(--amber-deep)}
+  .seg.fee{background:var(--fee);color:#fff}
+  .flow-legend{display:flex;gap:18px;flex-wrap:wrap;font-size:12.5px;color:var(--ink-soft)}
+  .flow-legend .sw{width:11px;height:11px;border-radius:3px;display:inline-block;
+    margin-right:6px;vertical-align:-1px}
+  .flow-note{font-size:12.5px;color:var(--muted);margin-top:4px}
+
+  /* featured readout table */
+  .feature{margin-top:16px;border:1px solid var(--line);border-radius:14px;background:var(--surface);
+    overflow:hidden}
+  .feature .fh{padding:18px 20px;border-bottom:1px solid var(--line);display:flex;
+    justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+  .feature .fh h3{font-family:var(--ff-display);font-size:21px;margin:0;font-weight:600}
+  .feature .fh .when{color:var(--muted);font-size:13px;margin-top:3px}
+  .headline{text-align:right}
+  .headline .big{font-family:var(--ff-mono);font-weight:600;font-size:24px;
+    font-variant-numeric:tabular-nums;color:var(--amber-deep)}
+  .headline .small{font-size:12.5px;color:var(--ink-soft);margin-top:2px}
+  .tbl-scroll{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:520px}
+  th,td{padding:11px 14px;text-align:right;white-space:nowrap}
+  th:first-child,td:first-child{text-align:left}
+  thead th{font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);
+    font-weight:600;border-bottom:1px solid var(--line)}
+  tbody td{border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;
+    font-family:var(--ff-mono)}
+  tbody tr:last-child td{border-bottom:0}
+  tbody td:first-child{font-family:var(--ff-body)}
+  tfoot td{font-weight:700;font-variant-numeric:tabular-nums;font-family:var(--ff-mono);
+    border-top:2px solid var(--line);background:var(--surface-2)}
+  tfoot td:first-child{font-family:var(--ff-body)}
+
+  /* compare strip */
+  .compare{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-top:16px}
+  .vcard{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:15px;
+    text-decoration:none;display:block;transition:border-color .15s}
+  .vcard:hover{border-color:var(--amber)}
+  .vcard .vn{font-weight:600;font-size:14.5px}
+  .vcard .vl{font-size:12px;color:var(--muted);margin-top:2px}
+  .vcard .vstat{margin-top:12px;font-family:var(--ff-mono);font-variant-numeric:tabular-nums;
+    font-size:15px;font-weight:600}
+  .vcard .vstat span{color:var(--muted);font-weight:400;font-size:12px;font-family:var(--ff-body)}
+
+  /* honesty / calc */
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px}
+  .panel h4{margin:0 0 10px;font-size:15px;font-family:var(--ff-display);font-weight:600}
+  .panel p{margin:0;font-size:13.5px;color:var(--ink-soft)}
+  .panel.calc{background:linear-gradient(180deg,var(--amber-wash),var(--surface))}
+  .rule{font-size:12.5px;color:var(--ink-soft);display:flex;gap:9px;margin-top:9px}
+  .rule::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--amber);
+    margin-top:7px;flex:none}
+  .soon{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;
+    color:var(--amber-deep);background:var(--amber-wash);padding:2px 8px;border-radius:5px}
+
+  footer{margin:44px 0 30px;color:var(--muted);font-size:12px;text-align:center;line-height:1.7}
+  footer b{color:var(--ink-soft)}
+
+  @media (max-width:680px){
+    .sm-stage-wrap{flex-direction:column;gap:12px}
+    .sm-legendbox{align-items:center}
+    .sm-legend{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:8px 16px}
+    .sm-legend-note{max-width:none;text-align:center}
+    .sm-legend b{padding-left:6px}
+    .kpis{grid-template-columns:repeat(2,1fr)}
+    .show-row{grid-template-columns:1fr 96px;gap:12px}
+    .fill{display:none}
+    .cols{grid-template-columns:1fr}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="brand"><span class="dot"></span>MuniStage</div>
+    <label class="search">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      Search a venue, city, or act&#8230;
+      <span class="kbd">/</span>
+    </label>
+    <button class="theme-btn" id="themeBtn" type="button">&#9680; Theme</button>
+  </div>
+</header>
+
+<div class="intro"><div class="intro-in">
+  <span class="intro-tag">Early demo</span>
+  <p><b>MuniStage Box Office Tracker.</b> It reads real ticket-sales data so a band or agent can look up a venue and see how every act actually did there &#8212; seats sold, ticket prices, and where the money goes. Everything below is live data from one room (Arts Garage, Delray Beach); click any show to open its full breakdown. <b>Poke around and tell me &#8212; what would you want to see for a venue?</b></p>
+</div></div>
+
+<div class="wrap">
+
+  <div class="hero">
+    <p class="eyebrow">Box Office History &#183; Delray Beach, FL</p>
+    <h1 class="venue-name">Arts Garage</h1>
+    <div class="venue-meta">
+      <span class="chip">&#127915; <b>194</b> seats &#183; Reserved</span>
+      <span class="chip">Room type: <b>Live-music / jazz</b></span>
+      <span class="chip">Ticketing: <b>OvationTix</b></span>
+      <span class="chip">Deal options: <b>Rental &#183; Door split</b></span>
+    </div>
+    <p class="contact">Booking: <b>Arts Garage box office</b> &#183; (561) 450-6357 &#183; 94 NE 2nd Ave, Delray Beach, FL 33444 &nbsp;&#183;&nbsp; Published rental rate sheet on file</p>
+  </div>
+
+  <figure class="seatmap">
+    <figcaption class="sm-head">
+      <div>
+        <div class="sm-title">The room</div>
+        <div class="sm-sub">194 seats &#183; colored by price zone &#183; <b>prices vary per event</b> &#8212; open a show below to see its sold seats</div>
+      </div>
+      <span class="sm-pill">&#9702; Rendered live from the seat feed</span>
+    </figcaption>
+    <div class="sm-stage-wrap">
+      <svg viewBox="-2 -4.5 56 26" role="img" aria-label="Arts Garage cabaret floor plan: 29 tables, each ringed by its seats, colored by price zone. Click a show to see which seats sold.">
+        <rect class="floor" x="-1.5" y="-4" width="55" height="25" rx="1.4"/>
+        <rect class="stage" x="11.86" y="-3.4" width="17.89" height="2.4" rx="0.35"/><text class="stage-t" x="20.8" y="-2.2">STAGE</text>
+        <circle class="seat resv" data-i="0" cx="4" cy="2.64" r="0.4"/>
+        <circle class="seat resv" data-i="1" cx="5" cy="2.64" r="0.4"/>
+        <circle class="seat resv" data-i="2" cx="3" cy="3.96" r="0.4"/>
+        <circle class="seat resv" data-i="3" cx="6" cy="3.96" r="0.4"/>
+        <circle class="seat resv" data-i="4" cx="4" cy="5.28" r="0.4"/>
+        <circle class="seat resv" data-i="5" cx="5" cy="5.28" r="0.4"/>
+        <circle class="seat prem" data-i="6" cx="8" cy="0" r="0.4"/>
+        <circle class="seat prem" data-i="7" cx="9" cy="0" r="0.4"/>
+        <circle class="seat prem" data-i="8" cx="7" cy="1.32" r="0.4"/>
+        <circle class="seat prem" data-i="9" cx="10" cy="1.32" r="0.4"/>
+        <circle class="seat prem" data-i="10" cx="8" cy="2.64" r="0.4"/>
+        <circle class="seat prem" data-i="11" cx="9" cy="2.64" r="0.4"/>
+        <circle class="seat prem" data-i="12" cx="12" cy="1.32" r="0.4"/>
+        <circle class="seat prem" data-i="13" cx="13" cy="1.32" r="0.4"/>
+        <circle class="seat prem" data-i="14" cx="11" cy="2.64" r="0.4"/>
+        <circle class="seat prem" data-i="15" cx="14" cy="2.64" r="0.4"/>
+        <circle class="seat prem" data-i="16" cx="12" cy="3.96" r="0.4"/>
+        <circle class="seat prem" data-i="17" cx="13" cy="3.96" r="0.4"/>
+        <circle class="seat prem" data-i="18" cx="17" cy="1.32" r="0.4"/>
+        <circle class="seat prem" data-i="19" cx="18" cy="1.32" r="0.4"/>
+        <circle class="seat prem" data-i="20" cx="16" cy="2.64" r="0.4"/>
+        <circle class="seat prem" data-i="21" cx="19" cy="2.64" r="0.4"/>
+        <circle class="seat prem" data-i="22" cx="17" cy="3.96" r="0.4"/>
+        <circle class="seat prem" data-i="23" cx="18" cy="3.96" r="0.4"/>
+        <circle class="seat prem" data-i="24" cx="22" cy="1.32" r="0.4"/>
+        <circle class="seat prem" data-i="25" cx="23" cy="1.32" r="0.4"/>
+        <circle class="seat prem" data-i="26" cx="21" cy="2.64" r="0.4"/>
+        <circle class="seat prem" data-i="27" cx="24" cy="2.64" r="0.4"/>
+        <circle class="seat prem" data-i="28" cx="22" cy="3.96" r="0.4"/>
+        <circle class="seat prem" data-i="29" cx="23" cy="3.96" r="0.4"/>
+        <circle class="seat prem" data-i="30" cx="27" cy="1.32" r="0.4"/>
+        <circle class="seat prem" data-i="31" cx="28" cy="1.32" r="0.4"/>
+        <circle class="seat prem" data-i="32" cx="26" cy="2.64" r="0.4"/>
+        <circle class="seat prem" data-i="33" cx="29" cy="2.64" r="0.4"/>
+        <circle class="seat held" data-i="34" cx="27" cy="3.96" r="0.4"/>
+        <circle class="seat held" data-i="35" cx="28" cy="3.96" r="0.4"/>
+        <circle class="seat prem" data-i="36" cx="32" cy="0" r="0.4"/>
+        <circle class="seat prem" data-i="37" cx="33" cy="0" r="0.4"/>
+        <circle class="seat prem" data-i="38" cx="31" cy="1.32" r="0.4"/>
+        <circle class="seat prem" data-i="39" cx="34" cy="1.32" r="0.4"/>
+        <circle class="seat prem" data-i="40" cx="32" cy="2.64" r="0.4"/>
+        <circle class="seat prem" data-i="41" cx="33" cy="2.64" r="0.4"/>
+        <circle class="seat resv" data-i="42" cx="37" cy="1.32" r="0.4"/>
+        <circle class="seat resv" data-i="43" cx="38" cy="1.32" r="0.4"/>
+        <circle class="seat resv" data-i="44" cx="36" cy="2.64" r="0.4"/>
+        <circle class="seat resv" data-i="45" cx="39" cy="2.64" r="0.4"/>
+        <circle class="seat resv" data-i="46" cx="37" cy="3.96" r="0.4"/>
+        <circle class="seat resv" data-i="47" cx="38" cy="3.96" r="0.4"/>
+        <circle class="seat resv" data-i="48" cx="42" cy="2.64" r="0.4"/>
+        <circle class="seat resv" data-i="49" cx="43" cy="2.64" r="0.4"/>
+        <circle class="seat resv" data-i="50" cx="41" cy="3.96" r="0.4"/>
+        <circle class="seat resv" data-i="51" cx="44" cy="3.96" r="0.4"/>
+        <circle class="seat wc" data-i="52" cx="42" cy="5.28" r="0.4"/>
+        <circle class="seat wc" data-i="53" cx="43" cy="5.28" r="0.4"/>
+        <circle class="seat resv" data-i="54" cx="1" cy="6.6" r="0.4"/>
+        <circle class="seat resv" data-i="55" cx="2" cy="6.6" r="0.4"/>
+        <circle class="seat resv" data-i="56" cx="0" cy="7.92" r="0.4"/>
+        <circle class="seat resv" data-i="57" cx="3" cy="7.92" r="0.4"/>
+        <circle class="seat resv" data-i="58" cx="1" cy="9.24" r="0.4"/>
+        <circle class="seat resv" data-i="59" cx="2" cy="9.24" r="0.4"/>
+        <circle class="seat prem" data-i="60" cx="6" cy="9.24" r="0.4"/>
+        <circle class="seat prem" data-i="61" cx="7" cy="9.24" r="0.4"/>
+        <circle class="seat prem" data-i="62" cx="5" cy="10.56" r="0.4"/>
+        <circle class="seat prem" data-i="63" cx="8" cy="10.56" r="0.4"/>
+        <circle class="seat prem" data-i="64" cx="6" cy="11.88" r="0.4"/>
+        <circle class="seat prem" data-i="65" cx="7" cy="11.88" r="0.4"/>
+        <circle class="seat prem" data-i="66" cx="12" cy="7.92" r="0.4"/>
+        <circle class="seat prem" data-i="67" cx="13" cy="7.92" r="0.4"/>
+        <circle class="seat prem" data-i="68" cx="11" cy="9.24" r="0.4"/>
+        <circle class="seat prem" data-i="69" cx="14" cy="9.24" r="0.4"/>
+        <circle class="seat prem" data-i="70" cx="11" cy="10.56" r="0.4"/>
+        <circle class="seat prem" data-i="71" cx="14" cy="10.56" r="0.4"/>
+        <circle class="seat prem" data-i="72" cx="12" cy="11.88" r="0.4"/>
+        <circle class="seat prem" data-i="73" cx="13" cy="11.88" r="0.4"/>
+        <circle class="seat prem" data-i="74" cx="17" cy="7.92" r="0.4"/>
+        <circle class="seat prem" data-i="75" cx="18" cy="7.92" r="0.4"/>
+        <circle class="seat prem" data-i="76" cx="16" cy="9.24" r="0.4"/>
+        <circle class="seat prem" data-i="77" cx="19" cy="9.24" r="0.4"/>
+        <circle class="seat prem" data-i="78" cx="16" cy="10.56" r="0.4"/>
+        <circle class="seat prem" data-i="79" cx="19" cy="10.56" r="0.4"/>
+        <circle class="seat prem" data-i="80" cx="17" cy="11.88" r="0.4"/>
+        <circle class="seat prem" data-i="81" cx="18" cy="11.88" r="0.4"/>
+        <circle class="seat prem" data-i="82" cx="23" cy="7.92" r="0.4"/>
+        <circle class="seat prem" data-i="83" cx="24" cy="7.92" r="0.4"/>
+        <circle class="seat prem" data-i="84" cx="22" cy="9.24" r="0.4"/>
+        <circle class="seat prem" data-i="85" cx="25" cy="9.24" r="0.4"/>
+        <circle class="seat prem" data-i="86" cx="22" cy="10.56" r="0.4"/>
+        <circle class="seat prem" data-i="87" cx="25" cy="10.56" r="0.4"/>
+        <circle class="seat prem" data-i="88" cx="23" cy="11.88" r="0.4"/>
+        <circle class="seat prem" data-i="89" cx="24" cy="11.88" r="0.4"/>
+        <circle class="seat prem" data-i="90" cx="28" cy="7.92" r="0.4"/>
+        <circle class="seat prem" data-i="91" cx="29" cy="7.92" r="0.4"/>
+        <circle class="seat prem" data-i="92" cx="27" cy="9.24" r="0.4"/>
+        <circle class="seat prem" data-i="93" cx="30" cy="9.24" r="0.4"/>
+        <circle class="seat prem" data-i="94" cx="27" cy="10.56" r="0.4"/>
+        <circle class="seat prem" data-i="95" cx="30" cy="10.56" r="0.4"/>
+        <circle class="seat prem" data-i="96" cx="28" cy="11.88" r="0.4"/>
+        <circle class="seat prem" data-i="97" cx="29" cy="11.88" r="0.4"/>
+        <circle class="seat prem" data-i="98" cx="34" cy="9.24" r="0.4"/>
+        <circle class="seat prem" data-i="99" cx="35" cy="9.24" r="0.4"/>
+        <circle class="seat prem" data-i="100" cx="33" cy="10.56" r="0.4"/>
+        <circle class="seat prem" data-i="101" cx="36" cy="10.56" r="0.4"/>
+        <circle class="seat prem" data-i="102" cx="33" cy="11.88" r="0.4"/>
+        <circle class="seat prem" data-i="103" cx="36" cy="11.88" r="0.4"/>
+        <circle class="seat prem" data-i="104" cx="34" cy="13.2" r="0.4"/>
+        <circle class="seat prem" data-i="105" cx="35" cy="13.2" r="0.4"/>
+        <circle class="seat prem" data-i="106" cx="39" cy="9.24" r="0.4"/>
+        <circle class="seat prem" data-i="107" cx="40" cy="9.24" r="0.4"/>
+        <circle class="seat prem" data-i="108" cx="38" cy="10.56" r="0.4"/>
+        <circle class="seat prem" data-i="109" cx="41" cy="10.56" r="0.4"/>
+        <circle class="seat prem" data-i="110" cx="39" cy="11.88" r="0.4"/>
+        <circle class="seat prem" data-i="111" cx="40" cy="11.88" r="0.4"/>
+        <circle class="seat resv" data-i="112" cx="46" cy="5.28" r="0.4"/>
+        <circle class="seat resv" data-i="113" cx="47" cy="5.28" r="0.4"/>
+        <circle class="seat resv" data-i="114" cx="45" cy="6.6" r="0.4"/>
+        <circle class="seat resv" data-i="115" cx="48" cy="6.6" r="0.4"/>
+        <circle class="seat wc" data-i="116" cx="46" cy="7.92" r="0.4"/>
+        <circle class="seat wc" data-i="117" cx="47" cy="7.92" r="0.4"/>
+        <circle class="seat resv" data-i="118" cx="1" cy="11.88" r="0.4"/>
+        <circle class="seat resv" data-i="119" cx="2" cy="11.88" r="0.4"/>
+        <circle class="seat resv" data-i="120" cx="0" cy="13.2" r="0.4"/>
+        <circle class="seat resv" data-i="121" cx="3" cy="13.2" r="0.4"/>
+        <circle class="seat resv" data-i="122" cx="1" cy="14.52" r="0.4"/>
+        <circle class="seat resv" data-i="123" cx="2" cy="14.52" r="0.4"/>
+        <circle class="seat resv" data-i="124" cx="1" cy="17.16" r="0.4"/>
+        <circle class="seat resv" data-i="125" cx="2" cy="17.16" r="0.4"/>
+        <circle class="seat resv" data-i="126" cx="0" cy="18.48" r="0.4"/>
+        <circle class="seat resv" data-i="127" cx="3" cy="18.48" r="0.4"/>
+        <circle class="seat resv" data-i="128" cx="1" cy="19.8" r="0.4"/>
+        <circle class="seat resv" data-i="129" cx="2" cy="19.8" r="0.4"/>
+        <circle class="seat resv" data-i="130" cx="6" cy="14.52" r="0.4"/>
+        <circle class="seat resv" data-i="131" cx="7" cy="14.52" r="0.4"/>
+        <circle class="seat resv" data-i="132" cx="5" cy="15.84" r="0.4"/>
+        <circle class="seat resv" data-i="133" cx="8" cy="15.84" r="0.4"/>
+        <circle class="seat resv" data-i="134" cx="6" cy="17.16" r="0.4"/>
+        <circle class="seat resv" data-i="135" cx="7" cy="17.16" r="0.4"/>
+        <circle class="seat prem" data-i="136" cx="12" cy="14.52" r="0.4"/>
+        <circle class="seat prem" data-i="137" cx="13" cy="14.52" r="0.4"/>
+        <circle class="seat prem" data-i="138" cx="11" cy="15.84" r="0.4"/>
+        <circle class="seat prem" data-i="139" cx="14" cy="15.84" r="0.4"/>
+        <circle class="seat prem" data-i="140" cx="11" cy="17.16" r="0.4"/>
+        <circle class="seat prem" data-i="141" cx="14" cy="17.16" r="0.4"/>
+        <circle class="seat prem" data-i="142" cx="12" cy="18.48" r="0.4"/>
+        <circle class="seat prem" data-i="143" cx="13" cy="18.48" r="0.4"/>
+        <circle class="seat prem" data-i="144" cx="17" cy="14.52" r="0.4"/>
+        <circle class="seat prem" data-i="145" cx="18" cy="14.52" r="0.4"/>
+        <circle class="seat prem" data-i="146" cx="16" cy="15.84" r="0.4"/>
+        <circle class="seat prem" data-i="147" cx="19" cy="15.84" r="0.4"/>
+        <circle class="seat prem" data-i="148" cx="16" cy="17.16" r="0.4"/>
+        <circle class="seat prem" data-i="149" cx="19" cy="17.16" r="0.4"/>
+        <circle class="seat prem" data-i="150" cx="17" cy="18.48" r="0.4"/>
+        <circle class="seat prem" data-i="151" cx="18" cy="18.48" r="0.4"/>
+        <circle class="seat prem" data-i="152" cx="23" cy="14.52" r="0.4"/>
+        <circle class="seat prem" data-i="153" cx="24" cy="14.52" r="0.4"/>
+        <circle class="seat prem" data-i="154" cx="22" cy="15.84" r="0.4"/>
+        <circle class="seat prem" data-i="155" cx="25" cy="15.84" r="0.4"/>
+        <circle class="seat prem" data-i="156" cx="22" cy="17.16" r="0.4"/>
+        <circle class="seat prem" data-i="157" cx="25" cy="17.16" r="0.4"/>
+        <circle class="seat prem" data-i="158" cx="23" cy="18.48" r="0.4"/>
+        <circle class="seat prem" data-i="159" cx="24" cy="18.48" r="0.4"/>
+        <circle class="seat prem" data-i="160" cx="28" cy="14.52" r="0.4"/>
+        <circle class="seat prem" data-i="161" cx="29" cy="14.52" r="0.4"/>
+        <circle class="seat prem" data-i="162" cx="27" cy="15.84" r="0.4"/>
+        <circle class="seat prem" data-i="163" cx="30" cy="15.84" r="0.4"/>
+        <circle class="seat prem" data-i="164" cx="27" cy="17.16" r="0.4"/>
+        <circle class="seat prem" data-i="165" cx="30" cy="17.16" r="0.4"/>
+        <circle class="seat prem" data-i="166" cx="28" cy="18.48" r="0.4"/>
+        <circle class="seat prem" data-i="167" cx="29" cy="18.48" r="0.4"/>
+        <circle class="seat prem" data-i="168" cx="34" cy="15.84" r="0.4"/>
+        <circle class="seat prem" data-i="169" cx="35" cy="15.84" r="0.4"/>
+        <circle class="seat prem" data-i="170" cx="33" cy="17.16" r="0.4"/>
+        <circle class="seat prem" data-i="171" cx="36" cy="17.16" r="0.4"/>
+        <circle class="seat prem" data-i="172" cx="33" cy="18.48" r="0.4"/>
+        <circle class="seat prem" data-i="173" cx="36" cy="18.48" r="0.4"/>
+        <circle class="seat prem" data-i="174" cx="34" cy="19.8" r="0.4"/>
+        <circle class="seat prem" data-i="175" cx="35" cy="19.8" r="0.4"/>
+        <circle class="seat prem" data-i="176" cx="39" cy="15.84" r="0.4"/>
+        <circle class="seat prem" data-i="177" cx="40" cy="15.84" r="0.4"/>
+        <circle class="seat prem" data-i="178" cx="38" cy="17.16" r="0.4"/>
+        <circle class="seat prem" data-i="179" cx="41" cy="17.16" r="0.4"/>
+        <circle class="seat prem" data-i="180" cx="39" cy="18.48" r="0.4"/>
+        <circle class="seat prem" data-i="181" cx="40" cy="18.48" r="0.4"/>
+        <circle class="seat resv" data-i="182" cx="47" cy="14.52" r="0.4"/>
+        <circle class="seat resv" data-i="183" cx="48" cy="14.52" r="0.4"/>
+        <circle class="seat resv" data-i="184" cx="46" cy="15.84" r="0.4"/>
+        <circle class="seat resv" data-i="185" cx="49" cy="15.84" r="0.4"/>
+        <circle class="seat resv" data-i="186" cx="47" cy="17.16" r="0.4"/>
+        <circle class="seat resv" data-i="187" cx="48" cy="17.16" r="0.4"/>
+        <circle class="seat resv" data-i="188" cx="49" cy="9.24" r="0.4"/>
+        <circle class="seat resv" data-i="189" cx="50" cy="9.24" r="0.4"/>
+        <circle class="seat resv" data-i="190" cx="48" cy="10.56" r="0.4"/>
+        <circle class="seat resv" data-i="191" cx="51" cy="10.56" r="0.4"/>
+        <circle class="seat resv" data-i="192" cx="49" cy="11.88" r="0.4"/>
+        <circle class="seat resv" data-i="193" cx="50" cy="11.88" r="0.4"/>
+        <circle class="tbl" cx="4.5" cy="3.96" r="0.95"/><text class="tno" x="4.5" y="3.96">1</text>
+        <circle class="tbl" cx="8.5" cy="1.32" r="0.95"/><text class="tno" x="8.5" y="1.32">2</text>
+        <circle class="tbl" cx="12.5" cy="2.64" r="0.95"/><text class="tno" x="12.5" y="2.64">3</text>
+        <circle class="tbl" cx="17.5" cy="2.64" r="0.95"/><text class="tno" x="17.5" y="2.64">4</text>
+        <circle class="tbl" cx="22.5" cy="2.64" r="0.95"/><text class="tno" x="22.5" y="2.64">5</text>
+        <circle class="tbl" cx="27.5" cy="2.64" r="0.95"/><text class="tno" x="27.5" y="2.64">6</text>
+        <circle class="tbl" cx="32.5" cy="1.32" r="0.95"/><text class="tno" x="32.5" y="1.32">7</text>
+        <circle class="tbl" cx="37.5" cy="2.64" r="0.95"/><text class="tno" x="37.5" y="2.64">8</text>
+        <circle class="tbl" cx="42.5" cy="3.96" r="0.95"/><text class="tno" x="42.5" y="3.96">9</text>
+        <circle class="tbl" cx="1.5" cy="7.92" r="0.95"/><text class="tno" x="1.5" y="7.92">10</text>
+        <circle class="tbl" cx="6.5" cy="10.56" r="0.95"/><text class="tno" x="6.5" y="10.56">11</text>
+        <circle class="tbl" cx="12.5" cy="9.9" r="1.18"/><text class="tno" x="12.5" y="9.9">12</text>
+        <circle class="tbl" cx="17.5" cy="9.9" r="1.18"/><text class="tno" x="17.5" y="9.9">13</text>
+        <circle class="tbl" cx="23.5" cy="9.9" r="1.18"/><text class="tno" x="23.5" y="9.9">14</text>
+        <circle class="tbl" cx="28.5" cy="9.9" r="1.18"/><text class="tno" x="28.5" y="9.9">15</text>
+        <circle class="tbl" cx="34.5" cy="11.22" r="1.18"/><text class="tno" x="34.5" y="11.22">16</text>
+        <circle class="tbl" cx="39.5" cy="10.56" r="0.95"/><text class="tno" x="39.5" y="10.56">17</text>
+        <circle class="tbl" cx="46.5" cy="6.6" r="0.95"/><text class="tno" x="46.5" y="6.6">18</text>
+        <circle class="tbl" cx="1.5" cy="13.2" r="0.95"/><text class="tno" x="1.5" y="13.2">19</text>
+        <circle class="tbl" cx="1.5" cy="18.48" r="0.95"/><text class="tno" x="1.5" y="18.48">20</text>
+        <circle class="tbl" cx="6.5" cy="15.84" r="0.95"/><text class="tno" x="6.5" y="15.84">21</text>
+        <circle class="tbl" cx="12.5" cy="16.5" r="1.18"/><text class="tno" x="12.5" y="16.5">22</text>
+        <circle class="tbl" cx="17.5" cy="16.5" r="1.18"/><text class="tno" x="17.5" y="16.5">23</text>
+        <circle class="tbl" cx="23.5" cy="16.5" r="1.18"/><text class="tno" x="23.5" y="16.5">24</text>
+        <circle class="tbl" cx="28.5" cy="16.5" r="1.18"/><text class="tno" x="28.5" y="16.5">25</text>
+        <circle class="tbl" cx="34.5" cy="17.82" r="1.18"/><text class="tno" x="34.5" y="17.82">26</text>
+        <circle class="tbl" cx="39.5" cy="17.16" r="0.95"/><text class="tno" x="39.5" y="17.16">27</text>
+        <circle class="tbl" cx="47.5" cy="15.84" r="0.95"/><text class="tno" x="47.5" y="15.84">28</text>
+        <circle class="tbl" cx="49.5" cy="10.56" r="0.95"/><text class="tno" x="49.5" y="10.56">29</text>
+      </svg>
+<div class="sm-legendbox">
+        <div class="sm-legend-h">Ticket price range</div>
+        <ul class="sm-legend">
+        <li><span class="lg-dot prem"></span>Premium <b>$45&#8211;$60</b></li>
+        <li><span class="lg-dot resv"></span>Reserved <b>$40&#8211;$55</b></li>
+        <li><span class="lg-dot wc"></span>Wheelchair <b>$40&#8211;$55</b></li>
+        <li><span class="lg-dot held"></span>House hold <b>&#8212;</b></li>
+        </ul>
+        <div class="sm-legend-note">Historic low&#8211;high across every show at this room</div>
+      </div>
+    </div>
+  </figure>
+
+  <div class="kpis">
+    <div class="kpi hl"><div class="v">94%</div><div class="l">Best seller &#8212; The Motowners</div></div>
+    <div class="kpi"><div class="v">13</div><div class="l">Live-music shows tracked</div></div>
+    <div class="kpi"><div class="v tnum">976</div><div class="l">Tickets sold so far</div></div>
+    <div class="kpi"><div class="v tnum">$50,282</div><div class="l">To the venue (face) so far</div></div>
+  </div>
+
+  <section>
+    <div class="sec-head">
+      <div>
+        <h2 class="sec-title">How every act is doing here</h2>
+        <p class="sec-sub">The room's live-music slate and how each act is selling. Snapshot: Jul 12, 2026 &#183; <b>gross = face value the venue books</b>.</p>
+      </div>
+      <div class="sort" role="group" aria-label="Sort shows">
+        <button id="sByFill" aria-pressed="false" type="button">Most full</button>
+        <button id="sByDate" aria-pressed="true" type="button">By date</button>
+      </div>
+    </div>
+    <div class="shows" id="showList"></div>
+    <p class="sec-sub" style="margin-top:10px">Tap any show to see where every dollar goes. GA/open-mic nights are tracked too, but seat-count sold isn't readable &#8212; shown without a bar.</p>
+  </section>
+
+  <section>
+    <div class="sec-head"><div><h2 class="sec-title">Look up any room</h2>
+      <p class="sec-sub">Every venue is its own page. A few more we're already tracking across Florida.</p></div></div>
+    <div class="compare">
+      <a class="vcard" href="#"><div class="vn">Richey Suncoast Theatre</div><div class="vl">New Port Richey &#183; 328 seats</div><div class="vstat">66% <span>&#183; Seger Experience</span></div></a>
+      <a class="vcard" href="#"><div class="vn">Tarpon Springs PAC</div><div class="vl">Tarpon Springs &#183; 297 seats</div><div class="vstat">52% <span>&#183; Yacht Rock Gold</span></div></a>
+      <a class="vcard" href="#"><div class="vn">Gulf Theater</div><div class="vl">Punta Gorda &#183; 247 seats</div><div class="vstat">34% <span>&#183; Santana Tribute</span></div></a>
+      <a class="vcard" href="#"><div class="vn">Circle Square Cultural Ctr</div><div class="vl">Ocala &#183; 930 seats</div><div class="vstat">34% <span>&#183; Forever Donna</span></div></a>
+      <a class="vcard" href="#"><div class="vn">CV Theater &#8212; Pembroke Pines</div><div class="vl">Pembroke Pines &#183; 1,029 seats</div><div class="vstat">25% <span>&#183; Legends of Rock</span></div></a>
+    </div>
+  </section>
+
+  <section>
+    <div class="cols">
+      <div class="panel">
+        <h4>Only real history &#8212; never a guess</h4>
+        <p>Every number here was read from the venue's live ticket feed and verified.</p>
+        <div class="rule">We store what actually sold &#8212; seats, prices, and gross &#8212; not projections.</div>
+        <div class="rule">Every fee is itemized: what the venue books, what the platform takes, what a buyer pays.</div>
+        <div class="rule">If a number can't be verified, it says so. An honest blank beats an invented figure.</div>
+      </div>
+      <div class="panel calc">
+        <h4>Net-take calculator <span class="soon">Coming soon</span></h4>
+        <p>Punch in <b>your</b> ticket prices and expected turnout at this room. See what different price points yield, subtract the rental, and get your take-home &#8212; grounded in what real acts actually sold here.</p>
+        <div class="rule">You drive every input. We only keep the history; the math is yours.</div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <b>MuniStage &#8212; Box Office Tracker.</b> Live-music box-office history, venue by venue.<br>
+    Data read from public ticketing feeds &#183; Arts Garage figures as of Jul 12, 2026 &#183; a demo of real collected data.
+  </footer>
+</div>
+
+<script>
+  var root=document.documentElement, tb=document.getElementById('themeBtn');
+  tb.addEventListener('click',function(){var c=root.getAttribute('data-theme');if(!c){c=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';}root.setAttribute('data-theme',c==='dark'?'light':'dark');});
+
+  var SOLD={"11807241":"11111100111011111111111111111111111111111111111110100011111111111111111111111111111111111111111111111111111111111111101111111111111111111111111111111111111111111111111111101111111111111111000101","11807246":"11111111111111111111111111111111111111111111111111100011111111111111111111111111111111111111111111111111111111111111101111111111111111111111111111111111111111111111111111111111010101111111000011","11690533":"00011100000011001111111111111100111100010100000000000001010111101011111111111111111111111111111111110101110000000000000000000001000000111111111111111111110111111100110000000000000000111111000000","11815582":"00000000000000010101011111111101010000000000000000000000000000000000111111101010111111111111111111101111110000000000000000000000000011110011111100010111111111111111001111000000000000111111000000","11793608":"00000001010011111111111111111100101100000000000000000000000011110011111111111111111111111111111111111111110000000000000000000000110001000010101111010111111110001111111100000000000000111111000000","11815609":"00101000000000001100000010011100000000000000000000000000000000000000000000000000110001001100000000000000000000000000000000001101010000000000000000000000000000000000000000000000000000111111000000","11822485":"00000000000100000000000000000000000000000000000000000000000000000000000000111101001110000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000111111000000","11789651":"00000000000011111111101111111101111100000000000000000000000001011111111111111111111111111111111111001010110000000000000000000000001100110000000000000011111111110000000000000000000000111111000011","11832781":"00111100000000000011011110001100000000111100000000000000000000000000001111111111111111111100000000000000000000000000000000000000000101000000000000000000000000000000000000000000000000111111000000","11833081":"00000000001011001111111111111100000000000000000000000000101000000000001111110101111111111100010111000000000000000000000000000000000000000000000011000000000000000000000000000000000000111111000000","11804295":"00000000000011111111001111111100000000000011000000000011010111000000101011110101111111110011100000000000000000000000000000000000000000000000000000001111000000000000000000000000000000111111000000","11822538":"00000000000000001111001111010100000000000000000000000001011100000000001011111111111101011001010111000000000000000000000000000000001111110100000000000000000000000000000000000000000000111111000000","11837574":"00000000000000000000001100001100000000000000000000000000000000000000101000100000001110101100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000111111000000"};
+  var PRICES={"11807246": {"prem": 60.0, "resv": 55.0, "wc": 55.0}, "11807241": {"prem": 60.0, "resv": 55.0, "wc": 55.0}, "11690533": {"prem": 52.5, "resv": 47.5, "wc": 47.5}, "11793608": {"prem": 48.0, "resv": 45.0, "wc": 45.0}, "11815582": {"prem": 50.0, "resv": 45.0, "wc": 45.0}, "11789651": {"prem": 47.5, "resv": 42.5, "wc": 42.5}, "11833081": {"prem": 50.0, "resv": 45.0, "wc": 45.0}, "11804295": {"prem": 50.0, "resv": 45.0, "wc": 45.0}, "11822538": {"prem": 45.0, "resv": 40.0, "wc": 40.0}, "11832781": {"prem": 47.5, "resv": 42.5, "wc": 42.5}, "11815609": {"prem": 47.5, "resv": 42.5, "wc": 42.5}, "11837574": {"prem": 45.0, "resv": 40.0, "wc": 40.0}, "11822485": {"prem": 45.0, "resv": 40.0, "wc": 40.0}};
+  var SEATS=[{"x":4,"y":2.64,"c":"resv"},{"x":5,"y":2.64,"c":"resv"},{"x":3,"y":3.96,"c":"resv"},{"x":6,"y":3.96,"c":"resv"},{"x":4,"y":5.28,"c":"resv"},{"x":5,"y":5.28,"c":"resv"},{"x":8,"y":0.0,"c":"prem"},{"x":9,"y":0.0,"c":"prem"},{"x":7,"y":1.32,"c":"prem"},{"x":10,"y":1.32,"c":"prem"},{"x":8,"y":2.64,"c":"prem"},{"x":9,"y":2.64,"c":"prem"},{"x":12,"y":1.32,"c":"prem"},{"x":13,"y":1.32,"c":"prem"},{"x":11,"y":2.64,"c":"prem"},{"x":14,"y":2.64,"c":"prem"},{"x":12,"y":3.96,"c":"prem"},{"x":13,"y":3.96,"c":"prem"},{"x":17,"y":1.32,"c":"prem"},{"x":18,"y":1.32,"c":"prem"},{"x":16,"y":2.64,"c":"prem"},{"x":19,"y":2.64,"c":"prem"},{"x":17,"y":3.96,"c":"prem"},{"x":18,"y":3.96,"c":"prem"},{"x":22,"y":1.32,"c":"prem"},{"x":23,"y":1.32,"c":"prem"},{"x":21,"y":2.64,"c":"prem"},{"x":24,"y":2.64,"c":"prem"},{"x":22,"y":3.96,"c":"prem"},{"x":23,"y":3.96,"c":"prem"},{"x":27,"y":1.32,"c":"prem"},{"x":28,"y":1.32,"c":"prem"},{"x":26,"y":2.64,"c":"prem"},{"x":29,"y":2.64,"c":"prem"},{"x":27,"y":3.96,"c":"held"},{"x":28,"y":3.96,"c":"held"},{"x":32,"y":0.0,"c":"prem"},{"x":33,"y":0.0,"c":"prem"},{"x":31,"y":1.32,"c":"prem"},{"x":34,"y":1.32,"c":"prem"},{"x":32,"y":2.64,"c":"prem"},{"x":33,"y":2.64,"c":"prem"},{"x":37,"y":1.32,"c":"resv"},{"x":38,"y":1.32,"c":"resv"},{"x":36,"y":2.64,"c":"resv"},{"x":39,"y":2.64,"c":"resv"},{"x":37,"y":3.96,"c":"resv"},{"x":38,"y":3.96,"c":"resv"},{"x":42,"y":2.64,"c":"resv"},{"x":43,"y":2.64,"c":"resv"},{"x":41,"y":3.96,"c":"resv"},{"x":44,"y":3.96,"c":"resv"},{"x":42,"y":5.28,"c":"wc"},{"x":43,"y":5.28,"c":"wc"},{"x":1,"y":6.6,"c":"resv"},{"x":2,"y":6.6,"c":"resv"},{"x":0,"y":7.92,"c":"resv"},{"x":3,"y":7.92,"c":"resv"},{"x":1,"y":9.24,"c":"resv"},{"x":2,"y":9.24,"c":"resv"},{"x":6,"y":9.24,"c":"prem"},{"x":7,"y":9.24,"c":"prem"},{"x":5,"y":10.56,"c":"prem"},{"x":8,"y":10.56,"c":"prem"},{"x":6,"y":11.88,"c":"prem"},{"x":7,"y":11.88,"c":"prem"},{"x":12,"y":7.92,"c":"prem"},{"x":13,"y":7.92,"c":"prem"},{"x":11,"y":9.24,"c":"prem"},{"x":14,"y":9.24,"c":"prem"},{"x":11,"y":10.56,"c":"prem"},{"x":14,"y":10.56,"c":"prem"},{"x":12,"y":11.88,"c":"prem"},{"x":13,"y":11.88,"c":"prem"},{"x":17,"y":7.92,"c":"prem"},{"x":18,"y":7.92,"c":"prem"},{"x":16,"y":9.24,"c":"prem"},{"x":19,"y":9.24,"c":"prem"},{"x":16,"y":10.56,"c":"prem"},{"x":19,"y":10.56,"c":"prem"},{"x":17,"y":11.88,"c":"prem"},{"x":18,"y":11.88,"c":"prem"},{"x":23,"y":7.92,"c":"prem"},{"x":24,"y":7.92,"c":"prem"},{"x":22,"y":9.24,"c":"prem"},{"x":25,"y":9.24,"c":"prem"},{"x":22,"y":10.56,"c":"prem"},{"x":25,"y":10.56,"c":"prem"},{"x":23,"y":11.88,"c":"prem"},{"x":24,"y":11.88,"c":"prem"},{"x":28,"y":7.92,"c":"prem"},{"x":29,"y":7.92,"c":"prem"},{"x":27,"y":9.24,"c":"prem"},{"x":30,"y":9.24,"c":"prem"},{"x":27,"y":10.56,"c":"prem"},{"x":30,"y":10.56,"c":"prem"},{"x":28,"y":11.88,"c":"prem"},{"x":29,"y":11.88,"c":"prem"},{"x":34,"y":9.24,"c":"prem"},{"x":35,"y":9.24,"c":"prem"},{"x":33,"y":10.56,"c":"prem"},{"x":36,"y":10.56,"c":"prem"},{"x":33,"y":11.88,"c":"prem"},{"x":36,"y":11.88,"c":"prem"},{"x":34,"y":13.2,"c":"prem"},{"x":35,"y":13.2,"c":"prem"},{"x":39,"y":9.24,"c":"prem"},{"x":40,"y":9.24,"c":"prem"},{"x":38,"y":10.56,"c":"prem"},{"x":41,"y":10.56,"c":"prem"},{"x":39,"y":11.88,"c":"prem"},{"x":40,"y":11.88,"c":"prem"},{"x":46,"y":5.28,"c":"resv"},{"x":47,"y":5.28,"c":"resv"},{"x":45,"y":6.6,"c":"resv"},{"x":48,"y":6.6,"c":"resv"},{"x":46,"y":7.92,"c":"wc"},{"x":47,"y":7.92,"c":"wc"},{"x":1,"y":11.88,"c":"resv"},{"x":2,"y":11.88,"c":"resv"},{"x":0,"y":13.2,"c":"resv"},{"x":3,"y":13.2,"c":"resv"},{"x":1,"y":14.52,"c":"resv"},{"x":2,"y":14.52,"c":"resv"},{"x":1,"y":17.16,"c":"resv"},{"x":2,"y":17.16,"c":"resv"},{"x":0,"y":18.48,"c":"resv"},{"x":3,"y":18.48,"c":"resv"},{"x":1,"y":19.8,"c":"resv"},{"x":2,"y":19.8,"c":"resv"},{"x":6,"y":14.52,"c":"resv"},{"x":7,"y":14.52,"c":"resv"},{"x":5,"y":15.84,"c":"resv"},{"x":8,"y":15.84,"c":"resv"},{"x":6,"y":17.16,"c":"resv"},{"x":7,"y":17.16,"c":"resv"},{"x":12,"y":14.52,"c":"prem"},{"x":13,"y":14.52,"c":"prem"},{"x":11,"y":15.84,"c":"prem"},{"x":14,"y":15.84,"c":"prem"},{"x":11,"y":17.16,"c":"prem"},{"x":14,"y":17.16,"c":"prem"},{"x":12,"y":18.48,"c":"prem"},{"x":13,"y":18.48,"c":"prem"},{"x":17,"y":14.52,"c":"prem"},{"x":18,"y":14.52,"c":"prem"},{"x":16,"y":15.84,"c":"prem"},{"x":19,"y":15.84,"c":"prem"},{"x":16,"y":17.16,"c":"prem"},{"x":19,"y":17.16,"c":"prem"},{"x":17,"y":18.48,"c":"prem"},{"x":18,"y":18.48,"c":"prem"},{"x":23,"y":14.52,"c":"prem"},{"x":24,"y":14.52,"c":"prem"},{"x":22,"y":15.84,"c":"prem"},{"x":25,"y":15.84,"c":"prem"},{"x":22,"y":17.16,"c":"prem"},{"x":25,"y":17.16,"c":"prem"},{"x":23,"y":18.48,"c":"prem"},{"x":24,"y":18.48,"c":"prem"},{"x":28,"y":14.52,"c":"prem"},{"x":29,"y":14.52,"c":"prem"},{"x":27,"y":15.84,"c":"prem"},{"x":30,"y":15.84,"c":"prem"},{"x":27,"y":17.16,"c":"prem"},{"x":30,"y":17.16,"c":"prem"},{"x":28,"y":18.48,"c":"prem"},{"x":29,"y":18.48,"c":"prem"},{"x":34,"y":15.84,"c":"prem"},{"x":35,"y":15.84,"c":"prem"},{"x":33,"y":17.16,"c":"prem"},{"x":36,"y":17.16,"c":"prem"},{"x":33,"y":18.48,"c":"prem"},{"x":36,"y":18.48,"c":"prem"},{"x":34,"y":19.8,"c":"prem"},{"x":35,"y":19.8,"c":"prem"},{"x":39,"y":15.84,"c":"prem"},{"x":40,"y":15.84,"c":"prem"},{"x":38,"y":17.16,"c":"prem"},{"x":41,"y":17.16,"c":"prem"},{"x":39,"y":18.48,"c":"prem"},{"x":40,"y":18.48,"c":"prem"},{"x":47,"y":14.52,"c":"resv"},{"x":48,"y":14.52,"c":"resv"},{"x":46,"y":15.84,"c":"resv"},{"x":49,"y":15.84,"c":"resv"},{"x":47,"y":17.16,"c":"resv"},{"x":48,"y":17.16,"c":"resv"},{"x":49,"y":9.24,"c":"resv"},{"x":50,"y":9.24,"c":"resv"},{"x":48,"y":10.56,"c":"resv"},{"x":51,"y":10.56,"c":"resv"},{"x":49,"y":11.88,"c":"resv"},{"x":50,"y":11.88,"c":"resv"}];
+  var TABLES=[{"x":4.5,"y":3.96,"r":0.95,"n":1},{"x":8.5,"y":1.32,"r":0.95,"n":2},{"x":12.5,"y":2.64,"r":0.95,"n":3},{"x":17.5,"y":2.64,"r":0.95,"n":4},{"x":22.5,"y":2.64,"r":0.95,"n":5},{"x":27.5,"y":2.64,"r":0.95,"n":6},{"x":32.5,"y":1.32,"r":0.95,"n":7},{"x":37.5,"y":2.64,"r":0.95,"n":8},{"x":42.5,"y":3.96,"r":0.95,"n":9},{"x":1.5,"y":7.92,"r":0.95,"n":10},{"x":6.5,"y":10.56,"r":0.95,"n":11},{"x":12.5,"y":9.9,"r":1.18,"n":12},{"x":17.5,"y":9.9,"r":1.18,"n":13},{"x":23.5,"y":9.9,"r":1.18,"n":14},{"x":28.5,"y":9.9,"r":1.18,"n":15},{"x":34.5,"y":11.22,"r":1.18,"n":16},{"x":39.5,"y":10.56,"r":0.95,"n":17},{"x":46.5,"y":6.6,"r":0.95,"n":18},{"x":1.5,"y":13.2,"r":0.95,"n":19},{"x":1.5,"y":18.48,"r":0.95,"n":20},{"x":6.5,"y":15.84,"r":0.95,"n":21},{"x":12.5,"y":16.5,"r":1.18,"n":22},{"x":17.5,"y":16.5,"r":1.18,"n":23},{"x":23.5,"y":16.5,"r":1.18,"n":24},{"x":28.5,"y":16.5,"r":1.18,"n":25},{"x":34.5,"y":17.82,"r":1.18,"n":26},{"x":39.5,"y":17.16,"r":0.95,"n":27},{"x":47.5,"y":15.84,"r":0.95,"n":28},{"x":49.5,"y":10.56,"r":0.95,"n":29}];
+
+  var money=function(n){return "$"+n.toLocaleString("en-US",{minimumFractionDigits:0,maximumFractionDigits:2});};
+  var pfmt=function(n){return "$"+(n%1?n.toFixed(2):n);};
+  var LEVELS={"11807246":[["Premium &#8212; Red",132,129,60.0],["Reserved &#8212; Green",56,51,55.0],["Wheelchair &#8212; Reserved",4,1,55.0],["House holds (comped)",2,2,0]],"11807241":[["Premium &#8212; Red",132,128,60.0],["Reserved &#8212; Green",56,50,55.0],["Wheelchair &#8212; Reserved",4,1,55.0],["House holds (comped)",2,2,0]],"11690533":[["Premium &#8212; Red",132,91,52.5],["Reserved &#8212; Green",56,15,47.5],["Wheelchair &#8212; Premium",2,0,52.5],["Wheelchair &#8212; Reserved",4,0,47.5]],"11793608":[["Premium &#8212; Red",132,88,48.0],["Reserved &#8212; Green",56,9,45.0],["Wheelchair &#8212; Reserved",4,0,45.0],["House holds (comped)",2,2,0]],"11815582":[["Premium &#8212; Red",132,74,50.0],["Reserved &#8212; Green",56,10,45.0],["Wheelchair &#8212; Premium",2,0,50.0],["Wheelchair &#8212; Reserved",4,0,45.0]],"11789651":[["Premium &#8212; Red",132,71,47.5],["Reserved &#8212; Green",56,12,42.5],["Wheelchair &#8212; Premium",2,1,47.5],["Wheelchair &#8212; Reserved",4,0,42.5]],"11833081":[["Premium &#8212; Red",132,41,50.0],["Reserved &#8212; Green",56,8,45.0],["Wheelchair &#8212; Premium",2,0,50.0],["Wheelchair &#8212; Reserved",4,0,45.0]],"11804295":[["Premium &#8212; Red",132,41,50.0],["Reserved &#8212; Green",56,12,45.0],["Wheelchair &#8212; Premium",2,0,50.0],["Wheelchair &#8212; Reserved",4,0,45.0]],"11822538":[["Premium &#8212; Red",132,32,45.0],["Reserved &#8212; Green",56,16,40.0],["Wheelchair &#8212; Premium",2,0,45.0],["Wheelchair &#8212; Reserved",4,0,40.0]],"11832781":[["Premium &#8212; Red",132,32,47.5],["Reserved &#8212; Green",56,12,42.5],["Wheelchair &#8212; Premium",2,0,47.5],["Wheelchair &#8212; Reserved",4,0,42.5]],"11815609":[["Premium &#8212; Red",132,11,47.5],["Reserved &#8212; Green",56,12,42.5],["Wheelchair &#8212; Premium",2,0,47.5],["Wheelchair &#8212; Reserved",4,0,42.5]],"11837574":[["Premium &#8212; Red",132,13,45.0],["Reserved &#8212; Green",56,6,40.0],["Wheelchair &#8212; Premium",2,0,45.0],["Wheelchair &#8212; Reserved",4,0,40.0]],"11822485":[["Premium &#8212; Red",132,9,45.0],["Reserved &#8212; Green",56,6,40.0],["Wheelchair &#8212; Premium",2,0,45.0],["Wheelchair &#8212; Reserved",4,0,40.0]]};
+  function buildTable(pid){
+    var L=LEVELS[pid]; if(!L) return '';
+    var tc=0,ts=0,tsd=0,tu=0,tud=0,tf=0,rows='';
+    for(var i=0;i<L.length;i++){
+      var nm=L[i][0],cap=L[i][1],sold=L[i][2],face=L[i][3],priced=face>0;
+      var sd=sold*face,un=cap-sold,ud=un*face,fh=cap*face;
+      tc+=cap;ts+=sold;tsd+=sd;tu+=un;tud+=ud;tf+=fh;
+      rows+='<tr><td>'+nm+'</td><td>'+cap+'</td><td>'+sold+'</td><td>'+(priced?money(sd):'&#8212;')+'</td><td>'+un+'</td><td>'+(priced?money(ud):'&#8212;')+'</td><td>'+(priced?money(fh):'&#8212;')+'</td></tr>';
+    }
+    return '<div class="tbl-scroll"><table><thead><tr><th>Price level</th><th>Cap</th><th>Sold</th><th>Sold $</th><th>Unsold</th><th>Unsold $</th><th>Full house $</th></tr></thead><tbody>'+rows+'</tbody><tfoot><tr><td>Total</td><td>'+tc+'</td><td>'+ts+'</td><td>'+money(tsd)+'</td><td>'+tu+'</td><td>'+money(tud)+'</td><td>'+money(tf)+'</td></tr></tfoot></table></div>';
+  }
+  var list=document.getElementById('showList');
+
+  function miniMap(pid){
+    var mask=SOLD[pid]||"", s='<svg viewBox="-2 -4.5 56 26" class="showsold" role="img" aria-label="Seat map for this show; sold seats are gray, available seats keep their price-zone color.">';
+    s+='<rect class="floor" x="-1.5" y="-4" width="55" height="25" rx="1.4"/>';
+    s+='<rect class="stage" x="11.86" y="-3.4" width="17.89" height="2.4" rx="0.35"/><text class="stage-t" x="20.8" y="-2.2">STAGE</text>';
+    for(var i=0;i<SEATS.length;i++){var st=SEATS[i];s+='<circle class="seat '+st.c+(mask.charAt(i)==="1"?" sold":"")+'" cx="'+st.x+'" cy="'+st.y+'" r="0.4"/>';}
+    for(var j=0;j<TABLES.length;j++){var t=TABLES[j];s+='<circle class="tbl" cx="'+t.x+'" cy="'+t.y+'" r="'+t.r+'"/><text class="tno" x="'+t.x+'" y="'+t.y+'">'+t.n+'</text>';}
+    return s+'</svg>';
+  }
+  function evLegend(pid){var p=PRICES[pid];if(!p)return '';
+    return '<div class="ev-legend"><span><i class="lg-dot prem"></i>Premium '+pfmt(p.prem)+'</span><span><i class="lg-dot resv"></i>Reserved '+pfmt(p.resv)+'</span><span><i class="lg-dot wc"></i>Wheelchair '+pfmt(p.wc)+'</span><span><i class="lg-dot sold"></i>Sold</span></div>';}
+
+  var shows=[
+    {act:"The Motowners",sub:"Ultimate Motown Tribute &#183; Jul 18",date:"2026-07-18",sold:183,cap:194,pct:94.3,face:10600,fee:1448,allin:12048,tag:"sell",pid:"11807246"},
+    {act:"The Motowners",sub:"Ultimate Motown Tribute &#183; Jul 17",date:"2026-07-17",sold:181,cap:194,pct:93.3,face:10265,fee:1400,allin:11665,tag:"sell",pid:"11807241"},
+    {act:"Start Me Up",sub:"A Tribute to The Rolling Stones &#183; Jul 25",date:"2026-07-25",sold:106,cap:194,pct:54.6,face:5385,fee:832,allin:6217,pid:"11690533"},
+    {act:"Dr. Gianni Bianchini &amp; the Type 1 Trio",sub:"Jazz &#183; Jul 31",date:"2026-07-31",sold:99,cap:194,pct:51.0,face:4629,fee:776,allin:5405,pid:"11793608"},
+    {act:"Moonflower",sub:"The Spirit of Santana &#183; Jul 24",date:"2026-07-24",sold:84,cap:194,pct:43.3,face:4150,fee:672,allin:4822,pid:"11815582"},
+    {act:"Kat Riggins",sub:"Big Momma Blues &#183; Aug 14",date:"2026-08-14",sold:84,cap:194,pct:43.3,face:3930,fee:672,allin:4602,pid:"11789651"},
+    {act:"Never Stop Believin&#39;",sub:"The Ultimate Tribute to Journey &#183; Aug 21",date:"2026-08-21",sold:49,cap:194,pct:25.3,face:2410,fee:392,allin:2802,pid:"11833081"},
+    {act:"Siempre Flamenco",sub:"Flamenco &#183; Aug 22",date:"2026-08-22",sold:53,cap:194,pct:27.3,face:2390,fee:392,allin:2782,pid:"11804295"},
+    {act:"Ashley Pezzotti",sub:"Celebrates Ella Fitzgerald &#183; Aug 29",date:"2026-08-29",sold:48,cap:194,pct:24.7,face:2080,fee:384,allin:2464,pid:"11822538"},
+    {act:"LIVE BOWIE",sub:"Tribute to David Bowie &#183; Aug 15",date:"2026-08-15",sold:44,cap:194,pct:22.7,face:2030,fee:352,allin:2382,pid:"11832781"},
+    {act:"Jonathan Ellison",sub:"Blues &#183; Aug 1",date:"2026-08-01",sold:23,cap:194,pct:11.9,face:1032.50,fee:184,allin:1216.50,pid:"11815609"},
+    {act:"The Surfin&#39; Rascals",sub:"Tribute to the Beach Boys &#183; Aug 28",date:"2026-08-28",sold:19,cap:194,pct:9.8,face:735,fee:136,allin:871,pid:"11837574"},
+    {act:"RF Factor",sub:"Live at Arts Garage &#183; Aug 8",date:"2026-08-08",sold:15,cap:194,pct:7.7,face:645,fee:120,allin:765,pid:"11822485"},
+    {act:"All Arts Open Mic",sub:"General admission &#183; recurring",date:"2026-07-14",ga:true,pid:null}
+  ];
+
+  var openWrap=null, openBtn=null, openDet=null;
+  function render(){
+    list.innerHTML=""; openWrap=openBtn=openDet=null;
+    shows.forEach(function(s){
+      var wrap=document.createElement('div'); wrap.className='show';
+      var tag = s.tag==="sell" ? '<span class="tag sell">Near sell-out</span>' : (s.ga ? '<span class="tag">GA &#183; no seat count</span>' : '');
+      var bar,right;
+      if(s.ga){
+        bar='<div class="fill"><div class="track"></div><div class="lab"><span>General admission</span><span>&#8212;</span></div></div>';
+        right='<div class="gross"><div class="g" style="color:var(--muted)">&#8212;</div><div class="gl">sold count n/a</div></div>';
+      } else {
+        bar='<div class="fill"><div class="track"><div class="bar" style="width:'+s.pct+'%"></div></div><div class="lab"><span>'+s.pct.toFixed(1)+'% full</span><span>'+s.sold+' / '+s.cap+'</span></div></div>';
+        right='<div class="gross"><div class="g">'+money(s.face)+'</div><div class="gl">'+s.pct.toFixed(0)+'% sold</div></div>';
+      }
+      var btn=document.createElement('button'); btn.className='show-row'; btn.type='button'; btn.setAttribute('aria-expanded','false');
+      btn.innerHTML='<div class="act"><div class="nm">'+s.act+' '+tag+'</div><div class="sub">'+s.sub+'</div></div>'+bar+right;
+      wrap.appendChild(btn);
+      var det=document.createElement('div'); det.className='detail';
+      if(s.ga){
+        det.innerHTML='<div class="ev-info"><div class="ev-sold" style="margin:14px 0 4px">General admission &#8212; no seat-level or per-seat price data to read for this event.</div></div>';
+      } else {
+        var vp=(s.face/s.allin*100), fp=(s.fee/s.allin*100);
+        det.innerHTML='<div class="ev-map">'+miniMap(s.pid)+evLegend(s.pid)+'</div>'
+          + buildTable(s.pid)
+          + '<div class="ev-money"><div class="flow-legend"><span><span class="sw" style="background:var(--amber-deep)"></span>Venue keeps (face)</span><span><span class="sw" style="background:var(--fee)"></span>OvationTix fee ('+money(s.fee/s.sold)+'/tkt)</span></div>'
+          + '<div class="mt-bar"><div class="mt-seg venue" style="width:'+vp.toFixed(1)+'%">Venue &#183; '+money(s.face)+'</div><div class="mt-seg fee" style="width:'+fp.toFixed(1)+'%">'+money(s.fee)+'</div></div>'
+          + '<div class="mt-note">Patrons paid <b>'+money(s.allin)+'</b> all-in. The venue books <b>'+money(s.face)+'</b>; the ticketing platform&#39;s fee is <b>'+money(s.fee)+'</b>. What the venue nets after its own rental/split &#8212; and what an act takes home &#8212; is <b>your</b> number, not ours.</div></div>';
+      }
+      wrap.appendChild(det);
+      btn.addEventListener('click',function(){
+        if(openWrap===wrap){ det.classList.remove('open'); btn.setAttribute('aria-expanded','false'); wrap.classList.remove('active'); openWrap=openBtn=openDet=null; return; }
+        if(openDet){ openDet.classList.remove('open'); if(openBtn) openBtn.setAttribute('aria-expanded','false'); if(openWrap) openWrap.classList.remove('active'); }
+        det.classList.add('open'); btn.setAttribute('aria-expanded','true'); wrap.classList.add('active');
+        openWrap=wrap; openBtn=btn; openDet=det;
+      });
+      list.appendChild(wrap);
+    });
+  }
+  var byFill=document.getElementById('sByFill'), byDate=document.getElementById('sByDate');
+  function sortFill(){shows.sort(function(a,b){return (b.pct||-1)-(a.pct||-1);});}
+  function sortDate(){shows.sort(function(a,b){return a.date<b.date?-1:1;});}
+  byFill.addEventListener('click',function(){sortFill();render();byFill.setAttribute('aria-pressed','true');byDate.setAttribute('aria-pressed','false');});
+  byDate.addEventListener('click',function(){sortDate();render();byDate.setAttribute('aria-pressed','true');byFill.setAttribute('aria-pressed','false');});
+  sortDate(); render();
+</script>
+
+</body>
+</html>
