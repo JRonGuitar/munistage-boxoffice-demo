@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Early demo — MuniStage Box Office Tracker. Real live-music box-office history for a venue.">
+<meta name="description" content="Early demo - MuniStage Box Office Tracker. Real live-music box-office history + net-take calculator.">
 <title>Arts Garage &#8212; MuniStage Box Office</title>
 <style>
   :root{
@@ -174,6 +174,39 @@
   .ev-money{margin-top:6px}
   .mt-note{font-size:12.5px;color:var(--muted);margin-top:9px;line-height:1.55}
   .mt-note b{color:var(--ink);font-variant-numeric:tabular-nums}
+
+  #calc .calc-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:16px}
+  .calc-inputs,.calc-out{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px}
+  .calc-out{background:linear-gradient(180deg,var(--amber-wash),var(--surface));display:flex;flex-direction:column}
+  .calc-inputs label,.calc-deal{display:block;font-size:12.5px;font-weight:700;letter-spacing:.01em;
+    color:var(--ink-soft);text-transform:uppercase;margin-bottom:20px}
+  .calc-deal:last-child,.calc-inputs label:last-child{margin-bottom:0}
+  .in-row[hidden]{display:none}
+  .in-row{display:flex;align-items:center;gap:8px;margin-top:10px;font-weight:400;font-size:14px;
+    color:var(--ink);text-transform:none;letter-spacing:0}
+  .in-row input[type=number]{width:88px;font:inherit;font-family:var(--ff-mono);font-size:15px;
+    padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--ground);color:var(--ink)}
+  .in-row input:focus-visible{outline:2px solid var(--amber);outline-offset:1px}
+  .in-row>span{color:var(--muted)}
+  input[type=range]{width:100%;margin-top:12px;accent-color:var(--amber-deep)}
+  .hint{font-size:12px;color:var(--muted);margin-top:8px;font-weight:400;text-transform:none;letter-spacing:0}
+  .hint b{color:var(--ink-soft);font-family:var(--ff-mono);font-weight:600}
+  .deal-toggle{display:inline-flex;background:var(--surface-2);border:1px solid var(--line);
+    border-radius:9px;padding:3px;margin:10px 0 4px}
+  .deal-toggle button{font:inherit;font-size:13px;border:0;background:none;color:var(--ink-soft);
+    padding:6px 13px;border-radius:6px;cursor:pointer;text-transform:none;letter-spacing:0}
+  .deal-toggle button.on{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+  .calc-line{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:13.5px;
+    color:var(--ink-soft);padding:10px 0;border-bottom:1px solid var(--line)}
+  .calc-line b{font-family:var(--ff-mono);font-variant-numeric:tabular-nums;color:var(--ink);font-size:16px;white-space:nowrap}
+  .calc-line.minus b{color:var(--fee)}
+  .calc-big{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:18px}
+  .calc-big .cb-l{font-size:15px;font-weight:600;color:var(--ink)}
+  .calc-big span:last-child{font-family:var(--ff-mono);font-variant-numeric:tabular-nums;font-size:32px;
+    color:var(--amber-deep);font-weight:700;letter-spacing:-.02em}
+  .calc-big.neg span:last-child{color:#c2503f}
+  .calc-note{font-size:12px;color:var(--muted);margin-top:auto;padding-top:16px;line-height:1.55}
+  @media(max-width:640px){#calc .calc-grid{grid-template-columns:1fr}}
 
   /* section */
   section{margin-top:40px}
@@ -612,19 +645,33 @@
     </div>
   </section>
 
-  <section>
-    <div class="cols">
-      <div class="panel">
-        <h4>Only real history &#8212; never a guess</h4>
-        <p>Every number here was read from the venue's live ticket feed and verified.</p>
-        <div class="rule">We store what actually sold &#8212; seats, prices, and gross &#8212; not projections.</div>
-        <div class="rule">Every fee is itemized: what the venue books, what the platform takes, what a buyer pays.</div>
-        <div class="rule">If a number can't be verified, it says so. An honest blank beats an invented figure.</div>
+  <section id="calc">
+    <div class="sec-head"><div><h2 class="sec-title">Net-take calculator</h2>
+      <p class="sec-sub"><b>Your</b> numbers, your math. Set your price, the turnout you expect, and your deal &#8212; see your take-home. We never predict earnings; the history here is only your reference.</p></div></div>
+    <div class="calc-grid">
+      <div class="calc-inputs">
+        <label>Your ticket price
+          <div class="in-row"><span>$</span><input id="cPrice" type="number" min="0" step="1" value="45"></div>
+          <div class="hint">Acts at this room have charged <b>$40&#8211;$60</b></div>
+        </label>
+        <label>Seats you expect to sell
+          <input id="cSold" type="range" min="0" max="194" value="97">
+          <div class="hint"><b id="cSoldN">97</b> of 194 seats (<span id="cSoldPct">50%</span>) &#183; real range here: <b>15&#8211;183</b> sold</div>
+        </label>
+        <div class="calc-deal">Your deal with the venue
+          <div class="deal-toggle" role="group" aria-label="Deal type">
+            <button id="dFlat" class="on" type="button">Flat rental</button>
+            <button id="dSplit" type="button">Door split</button>
+          </div>
+          <div class="in-row" id="flatBox"><span>$</span><input id="cRent" type="number" min="0" step="50" value="1500"> flat rental</div>
+          <div class="in-row" id="splitBox" hidden>You keep <input id="cSplit" type="number" min="0" max="100" value="70">% of the door</div>
+        </div>
       </div>
-      <div class="panel calc">
-        <h4>Net-take calculator <span class="soon">Coming soon</span></h4>
-        <p>Punch in <b>your</b> ticket prices and expected turnout at this room. See what different price points yield, subtract the rental, and get your take-home &#8212; grounded in what real acts actually sold here.</p>
-        <div class="rule">You drive every input. We only keep the history; the math is yours.</div>
+      <div class="calc-out">
+        <div class="calc-line">Ticket revenue (your price &#215; sold)<b id="oRev">$4,365</b></div>
+        <div class="calc-line minus"><span id="oDeductLbl">&#8722; Your rental</span><b id="oDeduct">- $1,500</b></div>
+        <div class="calc-big"><span class="cb-l">Your take-home</span><span id="oNet">$2,865</span></div>
+        <div class="calc-note">You set every number above &#8212; we don&#39;t predict what you&#39;ll make. Ticket-platform fees are added on top of your price (the buyer pays those), so they don&#39;t come out of your take. We only keep the real history; the math here is yours.</div>
       </div>
     </div>
   </section>
@@ -731,6 +778,33 @@
   function sortDate(){shows.sort(function(a,b){return a.date<b.date?-1:1;});}
   byFill.addEventListener('click',function(){sortFill();render();byFill.setAttribute('aria-pressed','true');byDate.setAttribute('aria-pressed','false');});
   byDate.addEventListener('click',function(){sortDate();render();byDate.setAttribute('aria-pressed','true');byFill.setAttribute('aria-pressed','false');});
+
+  (function(){
+    var CAP=194;
+    var $=function(id){return document.getElementById(id);};
+    var price=$('cPrice'),sold=$('cSold'),rent=$('cRent'),split=$('cSplit');
+    var dFlat=$('dFlat'),dSplit=$('dSplit'),flatBox=$('flatBox'),splitBox=$('splitBox');
+    var mode='flat';
+    var m=function(n){var neg=n<0;n=Math.round(Math.abs(n));return (neg?'-$':'$')+n.toLocaleString('en-US');};
+    function calc(){
+      var p=Math.max(0,+price.value||0), s=Math.max(0,Math.min(CAP,+sold.value||0));
+      $('cSoldN').textContent=s; $('cSoldPct').textContent=Math.round(s/CAP*100)+'%';
+      var rev=p*s, deduct, net;
+      if(mode==='flat'){ var r=Math.max(0,+rent.value||0); deduct=r; net=rev-r; $('oDeductLbl').innerHTML='&#8722; Your rental'; }
+      else { var pct=Math.max(0,Math.min(100,+split.value||0)); net=rev*pct/100; deduct=rev-net; $('oDeductLbl').innerHTML='&#8722; Venue keeps '+(100-pct)+'%'; }
+      $('oRev').textContent=m(rev); $('oDeduct').textContent='- '+m(deduct).replace('-','');
+      $('oNet').textContent=m(net);
+      document.querySelector('.calc-big').classList.toggle('neg', net<0);
+    }
+    function setMode(md){ mode=md;
+      dFlat.classList.toggle('on',md==='flat'); dSplit.classList.toggle('on',md==='split');
+      flatBox.hidden=(md!=='flat'); splitBox.hidden=(md!=='split'); calc(); }
+    dFlat.addEventListener('click',function(){setMode('flat');});
+    dSplit.addEventListener('click',function(){setMode('split');});
+    [price,sold,rent,split].forEach(function(el){el.addEventListener('input',calc);});
+    calc();
+  })();
+
   sortDate(); render();
 </script>
 
