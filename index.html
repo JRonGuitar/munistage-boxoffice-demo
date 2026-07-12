@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Early demo - MuniStage Box Office Tracker. Real live-music box-office history + net-take calculator.">
+<meta name="description" content="Early demo - MuniStage Box Office Tracker. Real box-office history, rental rates, and a net-take calculator for a venue.">
 <title>Arts Garage &#8212; MuniStage Box Office</title>
 <style>
   :root{
@@ -208,6 +208,20 @@
   .calc-note{font-size:12px;color:var(--muted);margin-top:auto;padding-top:16px;line-height:1.55}
   @media(max-width:640px){#calc .calc-grid{grid-template-columns:1fr}}
 
+  #rental .rent-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px}
+  .rent-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px}
+  .rent-card.on{border-color:var(--amber);box-shadow:0 0 0 1px var(--amber) inset}
+  .rent-room{font-weight:600;font-size:14.5px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .rent-here{font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;font-weight:700;
+    color:var(--amber-deep);background:var(--amber-wash);border-radius:5px;padding:2px 7px}
+  .rent-rate{font-family:var(--ff-mono);font-variant-numeric:tabular-nums;font-size:28px;font-weight:600;
+    margin:10px 0 6px;letter-spacing:-.02em;display:flex;align-items:baseline;gap:8px}
+  .rent-rate em{font-style:normal;font-size:12px;color:var(--muted);font-weight:400;font-family:var(--ff-body)}
+  .rent-meta{font-size:12px;color:var(--muted)}
+  .rent-note{font-size:12.5px;color:var(--ink-soft);margin-top:14px;line-height:1.55;max-width:78ch}
+  .rent-note b{color:var(--ink)}
+  @media(max-width:640px){#rental .rent-grid{grid-template-columns:1fr}}
+
   /* section */
   section{margin-top:40px}
   .sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;
@@ -357,9 +371,9 @@
       <span class="chip">&#127915; <b>194</b> seats &#183; Reserved</span>
       <span class="chip">Room type: <b>Live-music / jazz</b></span>
       <span class="chip">Ticketing: <b>OvationTix</b></span>
-      <span class="chip">Deal options: <b>Rental &#183; Door split</b></span>
+      <span class="chip">Rental: <b>from $4,000 (space only)</b></span>
     </div>
-    <p class="contact">Booking: <b>Arts Garage box office</b> &#183; (561) 450-6357 &#183; 94 NE 2nd Ave, Delray Beach, FL 33444 &nbsp;&#183;&nbsp; Published rental rate sheet on file</p>
+    <p class="contact">Booking: <b>Arts Garage box office</b> &#183; (561) 450-6357 &#183; 94 NE 2nd Ave, Delray Beach, FL 33444 &nbsp;&#183;&nbsp; <a href="https://artsgarage.org/facility-rental/" target="_blank" rel="noopener">Published rental rates</a></p>
   </div>
 
   <figure class="seatmap">
@@ -645,6 +659,17 @@
     </div>
   </section>
 
+  <section id="rental">
+    <div class="sec-head"><div><h2 class="sec-title">Rent this room</h2>
+      <p class="sec-sub">What the venue actually publishes to rent the space &#8212; real rates, <a href="https://artsgarage.org/facility-rental/" target="_blank" rel="noopener">from Arts Garage</a>.</p></div></div>
+    <div class="rent-grid">
+      <div class="rent-card on"><div class="rent-room">Stuart &amp; Shelby Theatre <span class="rent-here">this room</span></div><div class="rent-rate">$4,000<em>starting</em></div><div class="rent-meta">3,600 sq ft &#183; Cabaret 194 &#183; Theatre 380 &#183; Standing 508</div></div>
+      <div class="rent-card"><div class="rent-room">Schmier Theatre</div><div class="rent-rate">$3,000<em>starting</em></div><div class="rent-meta">1,200 sq ft &#183; Cabaret 72 &#183; Theatre 140</div></div>
+      <div class="rent-card"><div class="rent-room">Marshall Gallery</div><div class="rent-rate">$2,000<em>starting</em></div><div class="rent-meta">1,550 sq ft &#183; Standing 308</div></div>
+    </div>
+    <p class="rent-note"><b>Space only</b> &#8212; excludes staff, equipment, setup/cleanup, and catering; +7% sales tax (case-by-case). It&#39;s a flat facility-rental fee and you run your own event. Being <i>presented</i> by the venue is a separate path (artist submissions) whose deal terms the venue doesn&#39;t publish. Rentals: <b>info@artsgarage.org</b> &#183; (561) 450-6357.</p>
+  </section>
+
   <section id="calc">
     <div class="sec-head"><div><h2 class="sec-title">Net-take calculator</h2>
       <p class="sec-sub"><b>Your</b> numbers, your math. Set your price, the turnout you expect, and your deal &#8212; see your take-home. We never predict earnings; the history here is only your reference.</p></div></div>
@@ -663,7 +688,8 @@
             <button id="dFlat" class="on" type="button">Flat rental</button>
             <button id="dSplit" type="button">Door split</button>
           </div>
-          <div class="in-row" id="flatBox"><span>$</span><input id="cRent" type="number" min="0" step="50" value="1500"> flat rental</div>
+          <div class="in-row" id="flatBox"><span>$</span><input id="cRent" type="number" min="0" step="50" value="4000"> flat rental</div>
+          <div class="hint">Arts Garage publishes <b>$4,000</b> space-only for this room &#8212; change it to your quoted number</div>
           <div class="in-row" id="splitBox" hidden>You keep <input id="cSplit" type="number" min="0" max="100" value="70">% of the door</div>
         </div>
       </div>
